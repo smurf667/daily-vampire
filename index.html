@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Vampire</title>
+<meta name="description" content="A tiny standup timer: finish before sunrise, or Count Dracula turns to dust.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="calm">
+<div id="app">
+
+  <header class="top">
+    <div class="brand">
+      <h1>Daily Vampire</h1>
+      <a class="improve-link" href="https://smurf667.github.io/daily-frog/">Try the Daily Frog</a>
+      <a class="improve-link" href="https://smurf667.github.io/daily-code-monkey/">Try the Daily Code Monkey</a>
+    </div>
+    <div class="limit" role="group" aria-label="Time limit per round">
+      <div class="limit-controls">
+        <div class="limit-stepper">
+          <button id="limitDown" class="icon-btn" type="button" aria-label="Decrease time limit by 30 seconds">&minus;</button>
+          <div class="limit-display">
+            <output id="limitValue" aria-live="polite">2:30</output>
+            <span class="limit-label">Limit</span>
+          </div>
+          <button id="limitUp" class="icon-btn" type="button" aria-label="Increase time limit by 30 seconds">+</button>
+        </div>
+        <button id="soundToggle" class="icon-btn sound-btn" type="button" aria-label="Enable sound" aria-pressed="false">&#x1F507;</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="clock">
+    <div id="timer" class="timer">0:00</div>
+    <div id="status" class="status" aria-live="polite">Ready when you are</div>
+    <div id="roundLabel" class="round">Round 1</div>
+  </div>
+
+  <section class="stage">
+    <svg id="scene" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Count Dracula with a monocle and a coffee mug, standing in front of a gothic window">
+      <defs>
+        <clipPath id="winClip"><path d="M110 300 L110 130 A90 90 0 0 1 290 130 L290 300 Z"/></clipPath>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop id="skyTop" offset="0" stop-color="#0a1128"/>
+          <stop id="skyBot" offset="1" stop-color="#1c2a5e"/>
+        </linearGradient>
+        <radialGradient id="moonGlow"><stop offset="0" stop-color="#fff6c8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient>
+        <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".45" stop-color="#ffc94d" stop-opacity=".45"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+        <radialGradient id="candleGlow"><stop offset="0" stop-color="#ffcf6b" stop-opacity=".5"/><stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/></radialGradient>
+        <linearGradient id="horizonGrad" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#ff8a4c" stop-opacity=".95"/>
+          <stop offset=".5" stop-color="#ff5f8f" stop-opacity=".5"/>
+          <stop offset="1" stop-color="#ff5f8f" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="beamGrad" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff0a8" stop-opacity=".75"/>
+          <stop offset="1" stop-color="#ffd25a" stop-opacity=".18"/>
+        </linearGradient>
+        <pattern id="wallPat" width="36" height="36" patternUnits="userSpaceOnUse">
+          <rect width="36" height="36" fill="#1f1d33"/>
+          <rect width="18" height="36" fill="#242238"/>
+          <path d="M9 6 l3 4 -3 4 -3 -4z" fill="#2d2947"/>
+          <path d="M27 24 l3 4 -3 4 -3 -4z" fill="#2d2947"/>
+        </pattern>
+
+        <!-- mug art: origin = middle of the mug body, handle on the right -->
+        <clipPath id="mugClip"><rect x="-17" y="-9" width="34" height="30" rx="6"/></clipPath>
+        <g id="mugBase">
+          <path d="M24 -13 C45 -13 45 15 24 15" fill="none" stroke="#0b0816" stroke-width="10" stroke-linecap="round"/>
+          <path d="M24 -13 C45 -13 45 15 24 15" fill="none" stroke="#a3213a" stroke-width="5.5" stroke-linecap="round"/>
+          <rect x="-24" y="-26" width="48" height="52" rx="9" fill="#a3213a" stroke="#0b0816" stroke-width="3"/>
+          <rect x="-17" y="-9" width="34" height="30" rx="6" fill="#efe6f2"/>
+        </g>
+        <g id="mugPrint">
+          <rect x="-17" y="-9" width="34" height="30" rx="6" fill="none" stroke="#0b0816" stroke-width="2"/>
+          <text x="-6" y="-14.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#f6e9d8" font-family="ui-monospace, Menlo, Consolas, monospace" letter-spacing=".5">DEV</text>
+          <path d="M14 -19.5 L8 -23 L9.5 -17.5 L11.5 -15.5 L12.8 -16.8 L14 -15 L15.2 -16.8 L16.5 -15.5 L18.5 -17.5 L20 -23 Z" fill="#f6e9d8"/>
+        </g>
+        <path id="sparkShape" d="M0 -10 L2.4 -2.4 L10 0 L2.4 2.4 L0 10 L-2.4 2.4 L-10 0 L-2.4 -2.4 Z"/>
+        <path id="dropShape" d="M0 -7 C4 -1 5 2 0 5 C-5 2 -4 -1 0 -7 Z"/>
+      </defs>
+
+      <!-- ===== room ===== -->
+      <rect width="400" height="452" fill="url(#wallPat)"/>
+      <rect y="380" width="400" height="72" fill="#171526"/>
+      <rect y="378" width="400" height="5" fill="#3a3558"/>
+      <rect y="440" width="400" height="12" fill="#2a2543"/>
+      <rect y="452" width="400" height="68" fill="#110f1d"/>
+      <path d="M0 474 H400 M0 497 H400 M70 452 V474 M250 452 V474 M160 474 V497 M330 474 V497 M40 497 V520 M220 497 V520" stroke="#1d1a30" stroke-width="2" fill="none"/>
+
+      <!-- framed picture -->
+      <rect x="22" y="72" width="54" height="70" rx="3" fill="#201b33" stroke="#7a5a30" stroke-width="4"/>
+      <circle cx="49" cy="100" r="14" fill="#f0e6c0" opacity=".85"/>
+      <path d="M49 100 L30 90 L35 104 L40 108 L44 105 L49 112 L54 105 L58 108 L63 104 L68 90 Z" fill="#120e22"/>
+      <path d="M32 130 H66" stroke="#7a5a30" stroke-width="2" opacity=".6"/>
+
+      <!-- desk with laptop -->
+      <rect x="14" y="398" width="8" height="54" fill="#3a281d" stroke="#0b0816" stroke-width="2.5"/>
+      <rect x="94" y="398" width="8" height="54" fill="#3a281d" stroke="#0b0816" stroke-width="2.5"/>
+      <rect x="6" y="398" width="104" height="9" rx="2" fill="#4a3426" stroke="#0b0816" stroke-width="2.5"/>
+      <rect x="24" y="352" width="60" height="40" rx="3" fill="#10172b" stroke="#8c94b9" stroke-width="2.5"/>
+      <rect x="30" y="359" width="22" height="3" rx="1.5" fill="#ff6b8b"/>
+      <rect x="34" y="366" width="30" height="3" rx="1.5" fill="#7fd6ff"/>
+      <rect x="30" y="373" width="18" height="3" rx="1.5" fill="#ffd36b"/>
+      <rect x="38" y="380" width="26" height="3" rx="1.5" fill="#9de56f"/>
+      <path d="M16 392 L92 392 L98 398 L10 398 Z" fill="#6b708f" stroke="#0b0816" stroke-width="2"/>
+
+      <!-- candelabra -->
+      <circle id="glowC" class="glow" cx="350" cy="318" r="48" fill="url(#candleGlow)"/>
+      <ellipse cx="350" cy="449" rx="22" ry="5" fill="#8a6a2c" stroke="#0b0816" stroke-width="2.5"/>
+      <rect x="346.5" y="344" width="7" height="105" fill="#b8913d" stroke="#0b0816" stroke-width="2"/>
+      <circle cx="350" cy="400" r="6" fill="#d4a84e" stroke="#0b0816" stroke-width="2"/>
+      <path d="M350 346 Q328 346 326 332 M350 346 Q372 346 374 332" fill="none" stroke="#0b0816" stroke-width="7" stroke-linecap="round"/>
+      <path d="M350 346 Q328 346 326 332 M350 346 Q372 346 374 332" fill="none" stroke="#d4a84e" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="322.5" y="314" width="7" height="18" rx="2" fill="#f2e6cf" stroke="#0b0816" stroke-width="2"/>
+      <rect x="346.5" y="304" width="7" height="42" rx="2" fill="#f2e6cf" stroke="#0b0816" stroke-width="2"/>
+      <rect x="370.5" y="314" width="7" height="18" rx="2" fill="#f2e6cf" stroke="#0b0816" stroke-width="2"/>
+      <path class="flame" style="animation-delay:-.4s" d="M326 311 C322 306 326 301 326 298 C330 302 330 307 326 311 Z" fill="#ffb84a"/>
+      <path class="flame" style="animation-delay:-1.1s" d="M350 301 C345 295 350 289 350 285 C355 290 355 296 350 301 Z" fill="#ffb84a"/>
+      <path class="flame" style="animation-delay:-.8s" d="M374 311 C370 306 374 301 374 298 C378 302 378 307 374 311 Z" fill="#ffb84a"/>
+
+      <!-- ===== gothic window ===== -->
+      <g clip-path="url(#winClip)">
+        <rect x="110" y="40" width="180" height="262" fill="url(#skyGrad)"/>
+        <g id="stars"></g>
+        <g id="moon" transform="translate(236 98)">
+          <circle r="60" fill="url(#moonGlow)"/>
+          <circle r="22" fill="#f7f1d4"/>
+          <circle cx="-7" cy="-6" r="4.5" fill="#e2dab8"/>
+          <circle cx="8" cy="5" r="6" fill="#e2dab8"/>
+          <circle cx="-4" cy="10" r="2.6" fill="#e2dab8"/>
+        </g>
+        <rect id="horizon" x="110" y="190" width="180" height="112" fill="url(#horizonGrad)" opacity="0"/>
+        <g id="sun" transform="translate(200 345)" visibility="hidden">
+          <circle r="86" fill="url(#sunGlow)"/>
+          <g id="rays" stroke="#ffe27a" stroke-width="3" stroke-linecap="round" opacity=".7">
+            <path d="M0 -40 V-54 M0 40 V54 M-40 0 H-54 M40 0 H54 M28 -28 L38 -38 M-28 -28 L-38 -38 M28 28 L38 38 M-28 28 L-38 38"/>
+          </g>
+          <circle r="27" fill="#ffd54a"/>
+          <circle r="20" fill="#fff0a0"/>
+        </g>
+        <path d="M110 300 L110 270 L124 270 L124 258 L128 250 L132 258 L132 272 L150 272 L150 262 L170 262 L170 276 L186 276 L186 240 L190 228 L194 240 L194 276 L214 276 L214 264 L232 264 L232 252 L236 244 L240 252 L240 270 L262 270 L262 280 L276 280 L276 262 L280 256 L284 262 L284 272 L290 272 L290 300 Z" fill="#0d0a1c"/>
+        <g id="batsBack"></g>
+      </g>
+      <path d="M110 300 L110 130 A90 90 0 0 1 290 130 L290 300" fill="none" stroke="#4a4f78" stroke-width="9"/>
+      <path d="M200 40 V300 M110 190 H290" stroke="#2d3157" stroke-width="5" fill="none"/>
+      <circle cx="200" cy="118" r="17" fill="none" stroke="#2d3157" stroke-width="4"/>
+      <path d="M110 300 L110 130 A90 90 0 0 1 290 130 L290 300" fill="none" stroke="#2a2d4f" stroke-width="2.5"/>
+      <rect x="98" y="298" width="204" height="14" rx="3" fill="#565b85" stroke="#2d3157" stroke-width="2.5"/>
+
+      <!-- curtains -->
+      <path d="M84 44 L120 62 C114 140 118 230 106 312 L84 312 Z" fill="#8f1d33" stroke="#0b0816" stroke-width="3"/>
+      <path d="M96 56 C94 140 98 230 92 312 M108 62 C104 140 108 230 100 312" stroke="#5c0f20" stroke-width="2.5" fill="none"/>
+      <path d="M316 44 L280 62 C286 140 282 230 294 312 L316 312 Z" fill="#8f1d33" stroke="#0b0816" stroke-width="3"/>
+      <path d="M304 56 C306 140 302 230 308 312 M292 62 C296 140 292 230 300 312" stroke="#5c0f20" stroke-width="2.5" fill="none"/>
+      <rect x="82" y="206" width="38" height="7" rx="3.5" fill="#d4a84e" stroke="#0b0816" stroke-width="2"/>
+      <rect x="280" y="206" width="38" height="7" rx="3.5" fill="#d4a84e" stroke="#0b0816" stroke-width="2"/>
+
+      <!-- ===== sunbeam is drawn later; first the floor shadow and ash ===== -->
+      <ellipse id="shadow" cx="200" cy="453" rx="64" ry="8" fill="#000" opacity=".38"/>
+
+      <g id="ash" transform="translate(200 452) scale(1 0)">
+        <path d="M-50 2 C-46 -8 -32 -14 -22 -24 C-12 -35 12 -35 22 -24 C32 -14 46 -8 50 2 Z" fill="#8b8a96" stroke="#4c4b58" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M-40 -2 C-34 -10 -24 -16 -14 -26 C-6 -32 4 -32 8 -30 C-4 -24 -14 -14 -22 -6 Z" fill="#a9a8b4" opacity=".8"/>
+        <circle cx="-26" cy="-6" r="1.8" fill="#5d5c69"/><circle cx="-8" cy="-14" r="1.5" fill="#5d5c69"/>
+        <circle cx="14" cy="-9" r="2" fill="#5d5c69"/><circle cx="30" cy="-4" r="1.6" fill="#5d5c69"/>
+        <circle cx="2" cy="-24" r="1.4" fill="#6d6c79"/><circle cx="-14" cy="-3" r="1.3" fill="#6d6c79"/>
+      </g>
+
+      <!-- ===== Count Dracula (local origin = middle of his feet) ===== -->
+      <g id="drac" transform="translate(200 452)">
+        <g id="dBody">
+          <!-- cape (back panel), high collar -->
+          <path d="M-52 -170 C-74 -120 -92 -50 -100 -2 C-60 6 60 6 100 -2 C92 -50 74 -120 52 -170 Z" fill="#1b1530" stroke="#0b0816" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M-46 -166 C-60 -110 -70 -50 -72 -8 C-30 0 30 0 72 -8 C70 -50 60 -110 46 -166 Z" fill="#7e1a32"/>
+          <path d="M-100 -2 C-60 6 60 6 100 -2 L96 -14 C60 -6 -60 -6 -96 -14 Z" fill="#a3213a" stroke="#0b0816" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M-40 -166 L-66 -250 L-24 -196 Z" fill="#1b1530" stroke="#0b0816" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M-40 -170 L-58 -236 L-28 -196 Z" fill="#a3213a"/>
+          <path d="M40 -166 L66 -250 L24 -196 Z" fill="#1b1530" stroke="#0b0816" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M40 -170 L58 -236 L28 -196 Z" fill="#a3213a"/>
+          <path id="capeRimR" d="M52 -170 C74 -120 92 -50 100 -2" fill="none" stroke="#ff9d5c" stroke-width="5" stroke-linecap="round" opacity="0"/>
+          <path id="capeRimL" d="M-52 -170 C-74 -120 -92 -50 -100 -2" fill="none" stroke="#ff8aa0" stroke-width="4" stroke-linecap="round" opacity="0"/>
+
+          <!-- legs and shoes -->
+          <rect x="-24" y="-86" width="18" height="78" rx="4" fill="#1c1a2c" stroke="#0b0816" stroke-width="3"/>
+          <rect x="6" y="-86" width="18" height="78" rx="4" fill="#1c1a2c" stroke="#0b0816" stroke-width="3"/>
+          <ellipse cx="-17" cy="-4" rx="16" ry="7" fill="#0e0b17" stroke="#0b0816" stroke-width="2"/>
+          <ellipse cx="17" cy="-4" rx="16" ry="7" fill="#0e0b17" stroke="#0b0816" stroke-width="2"/>
+
+          <!-- neck, jacket, shirt, cravat -->
+          <rect x="-10" y="-184" width="20" height="28" fill="#d8cfe0" stroke="#0b0816" stroke-width="3"/>
+          <path d="M-36 -156 C-42 -128 -38 -104 -32 -78 C-10 -72 10 -72 32 -78 C38 -104 42 -128 36 -156 C20 -164 -20 -164 -36 -156 Z" fill="#2a2940" stroke="#0b0816" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M-15 -158 L15 -158 L5 -106 L0 -98 L-5 -106 Z" fill="#f4eff7"/>
+          <path d="M-15 -158 L-26 -128 L-10 -106 M15 -158 L26 -128 L10 -106" fill="none" stroke="#14111f" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M0 -153 L-13 -161 L-13 -146 Z M0 -153 L13 -161 L13 -146 Z" fill="#c2283f" stroke="#0b0816" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="0" cy="-153" r="3.4" fill="#a3213a" stroke="#0b0816" stroke-width="1.6"/>
+          <circle cx="0" cy="-124" r="2.2" fill="#d4a84e"/><circle cx="0" cy="-110" r="2.2" fill="#d4a84e"/>
+
+          <!-- left arm (viewer's left) -->
+          <path id="armLo" fill="none" stroke="#0b0816" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+          <path id="armLf" fill="none" stroke="#2f2f46" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle id="handL" r="8" fill="#e9e3ee" stroke="#0b0816" stroke-width="2.5"/>
+
+          <!-- head -->
+          <g id="head" transform="translate(0 -215)">
+            <path d="M-30 -4 L-49 -22 L-29 -20 Z" class="skinp" stroke="#0b0816" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M30 -4 L49 -22 L29 -20 Z" class="skinp" stroke="#0b0816" stroke-width="2.5" stroke-linejoin="round"/>
+            <ellipse class="skinp" cx="0" cy="0" rx="33" ry="37" stroke="#0b0816" stroke-width="3"/>
+            <circle cx="-21" cy="14" r="5.5" fill="#f0a6b4" opacity=".4"/>
+            <circle cx="21" cy="14" r="5.5" fill="#f0a6b4" opacity=".4"/>
+            <g id="bags" opacity=".8">
+              <ellipse cx="-13" cy="9" rx="9" ry="3.4" fill="#6a5a8c" opacity=".7"/>
+              <ellipse cx="13" cy="9" rx="9" ry="3.4" fill="#6a5a8c" opacity=".7"/>
+            </g>
+
+            <g id="eyeL" transform="translate(-13 -2)">
+              <circle r="8" fill="#fff" stroke="#0b0816" stroke-width="1.6"/>
+              <g class="pupilbox"><circle r="4.6" fill="#b3243b"/><circle r="2.5" fill="#120a12"/><circle cx="1.4" cy="-1.5" r="1.2" fill="#fff"/></g>
+              <g class="lid" transform="translate(0 -8) scale(1 0)"><ellipse class="lidshape" cx="0" cy="8" rx="9.2" ry="9.2"/></g>
+            </g>
+            <g id="eyeR" transform="translate(13 -2)">
+              <circle r="8" fill="#fff" stroke="#0b0816" stroke-width="1.6"/>
+              <g class="pupilbox"><circle r="4.6" fill="#b3243b"/><circle r="2.5" fill="#120a12"/><circle cx="1.4" cy="-1.5" r="1.2" fill="#fff"/></g>
+              <g class="lid" transform="translate(0 -8) scale(1 0)"><ellipse class="lidshape" cx="0" cy="8" rx="9.2" ry="9.2"/></g>
+            </g>
+
+            <path d="M0 4 L-3.5 13 Q0 15 3.5 13 Z" fill="#d9cfe0" stroke="#8b7a9b" stroke-width="1.2" stroke-linejoin="round"/>
+            <path id="mouth" transform="translate(0 24)" fill="#4a1220" stroke="#4a1220" stroke-width="2.2" stroke-linejoin="round"/>
+            <path id="fangL" d="M-2.4 0 L2.4 0 L0 7 Z" fill="#fff" stroke="#8b7a9b" stroke-width=".8" stroke-linejoin="round"/>
+            <path id="fangR" d="M-2.4 0 L2.4 0 L0 7 Z" fill="#fff" stroke="#8b7a9b" stroke-width=".8" stroke-linejoin="round"/>
+
+            <path id="browL" fill="none" stroke="#14111f" stroke-width="3.8" stroke-linecap="round"/>
+            <path id="browR" fill="none" stroke="#14111f" stroke-width="3.8" stroke-linecap="round"/>
+
+            <!-- monocle on the right eye, with chain -->
+            <path d="M13 9.5 C24 28 22 46 6 62" fill="none" stroke="#d4a84e" stroke-width="1.8" stroke-linecap="round"/>
+            <g transform="translate(13 -2)">
+              <circle r="11.5" fill="#cfe8ff" fill-opacity=".16" stroke="#d4a84e" stroke-width="2.6"/>
+              <path d="M-7 -5 A9 9 0 0 1 3 -8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>
+              <use id="glint" href="#sparkShape" x="-6" y="-7" fill="#fffbe0" opacity="0"/>
+            </g>
+
+            <path d="M-34 -8 C-38 -38 -18 -50 0 -50 C18 -50 38 -38 34 -8 C30 -20 20 -26 10 -29 L0 -15 L-10 -29 C-20 -26 -30 -20 -34 -8 Z" fill="#14111f" stroke="#0b0816" stroke-width="2" stroke-linejoin="round"/>
+
+            <g id="drops">
+              <use href="#dropShape" fill="#7fd0ff" stroke="#2c8fcf" stroke-width="1.4" opacity="0"/>
+              <use href="#dropShape" fill="#7fd0ff" stroke="#2c8fcf" stroke-width="1.4" opacity="0"/>
+              <use href="#dropShape" fill="#7fd0ff" stroke="#2c8fcf" stroke-width="1.4" opacity="0"/>
+            </g>
+          </g>
+
+          <!-- right arm (viewer's right) holds the mug -->
+          <path id="armRo" fill="none" stroke="#0b0816" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+          <path id="armRf" fill="none" stroke="#2f2f46" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="mug">
+            <g id="mugSteam" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0">
+              <path d="M-10 -30 C-15 -36 -5 -40 -10 -48"/>
+              <path d="M0 -30 C-5 -37 5 -42 0 -52"/>
+              <path d="M10 -30 C5 -36 15 -40 10 -48"/>
+            </g>
+            <use href="#mugBase"/>
+            <g clip-path="url(#mugClip)">
+              <g id="coffeeInner">
+                <rect id="coffeeRect" x="-70" y="21" width="140" height="90" fill="#5b3320"/>
+                <rect id="coffeeTop" x="-70" y="21" width="140" height="2.6" fill="#9a6a45"/>
+              </g>
+            </g>
+            <use href="#mugPrint"/>
+          </g>
+          <circle id="handR" r="8" fill="#e9e3ee" stroke="#0b0816" stroke-width="2.5"/>
+        </g>
+      </g>
+
+      <!-- ===== what is left of him (sits on the ash) ===== -->
+      <g id="remains" transform="translate(200 452)">
+        <g id="remCape" opacity="0">
+          <rect x="-27" y="-8" width="54" height="16" rx="5" fill="#1b1530" stroke="#0b0816" stroke-width="2.5"/>
+          <rect x="-24" y="2" width="48" height="5" rx="2.5" fill="#a3213a"/>
+          <path d="M-8 -8 V8 M9 -8 V8" stroke="#0b0816" stroke-width="1.6" opacity=".6"/>
+          <circle cx="-19" cy="-1" r="2.6" fill="#d4a84e" stroke="#0b0816" stroke-width="1.2"/>
+        </g>
+        <g id="remMonocle" opacity="0">
+          <path d="M8 4 C22 10 18 22 30 20" fill="none" stroke="#d4a84e" stroke-width="1.6" stroke-linecap="round"/>
+          <circle r="9" fill="#cfe8ff" fill-opacity=".25" stroke="#d4a84e" stroke-width="2.6"/>
+          <path d="M-5 -3 A6 6 0 0 1 2 -6" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+        </g>
+        <g id="remMug" opacity="0">
+          <use href="#mugBase"/>
+          <use href="#mugPrint"/>
+        </g>
+      </g>
+
+      <!-- ===== sunbeam, warm wash, bats, puffs ===== -->
+      <path id="beam" d="M262 112 L304 166 L186 458 L96 458 Z" fill="url(#beamGrad)" opacity="0" style="mix-blend-mode:screen"/>
+      <rect id="wash" width="400" height="520" fill="#ffb347" opacity="0" style="mix-blend-mode:soft-light"/>
+      <g id="batsFront"></g>
+      <text id="qmark" x="0" y="0" text-anchor="middle" font-size="22" font-weight="900" fill="#ffe27a" stroke="#0b0816" stroke-width="4" paint-order="stroke" opacity="0">?</text>
+      <g id="puffs"></g>
+      <text id="coughText" x="228" y="392" text-anchor="middle" font-size="13" font-weight="800" font-style="italic" fill="#d9d4e6" stroke="#0b0816" stroke-width="3" paint-order="stroke" opacity="0">*cough*</text>
+
+      <text id="cookedText" x="200" y="500" text-anchor="middle">Dust to dust!</text>
+    </svg>
+  </section>
+
+  <footer class="controls">
+    <button id="startStop" class="btn primary" type="button">Start</button>
+    <button id="next" class="btn" type="button" disabled>Next</button>
+    <button id="finish" class="btn ghost" type="button">Finish</button>
+  </footer>
+</div>
+
+<div id="summary" class="overlay" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <h2 id="summaryTitle">Summary</h2>
+    <div class="tally">
+      <div class="tally-box alive"><span id="aliveCount">0</span><small>Made it</small></div>
+      <div class="tally-box cooked"><span id="cookedCount">0</span><small>Dusted</small></div>
+    </div>
+    <p id="summaryEmpty" class="empty" hidden>No rounds were played.</p>
+    <ol id="roundList" class="round-list"></ol>
+    <button id="newSession" class="btn primary" type="button">New session</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
